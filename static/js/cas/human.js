@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import { fresh } from './spec.js';
 import { skinMaterial, eyeMaterial, hairMaterial, clothMaterial, shellMaterial, simpleMaterial, strandMaterial } from './mats.js';
 
+/** Telefonda 2048-lik dəri/üz teksturaları 1024-ə kiçildilir: bir personaj ~4 dəfə az yaddaş tutur */
+const PHONE = (() => { try { return matchMedia('(hover: none)').matches || JSON.parse(localStorage.getItem('xezri.quality')) === 'low'; } catch { return false; } })();
+const small = (t, px = 1024) => { const im = t.image, w = im?.width || 0, h = im?.height || 0; if (Math.max(w, h) <= px) return; const k = px / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); t.image = c; t.needsUpdate = true; };
 const S = 0.1, S2 = 0.1, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const TYPES = { Float32Array, Uint32Array, Uint16Array, Uint8Array, Int8Array, Int16Array };
 
@@ -26,7 +29,7 @@ export class Lib {
   face(id) { if (!(this.fc ||= new Map()).has(id)) this.fc.set(id, fetch(`${this.base}faces/${id}.bin${this.v}`).then((r) => { if (!r.ok) throw new Error('Üz yüklənmədi: ' + id); return r.arrayBuffer(); }).then((b) => { const n = new DataView(b).getUint32(0, true), o = 4 + 2 * n + ((4 - (2 * n) % 4) % 4); return this.fc[id] = { i: new Uint16Array(b, 4, n), d: new Int16Array(b, o, n * 3) }; })); return this.fc.get(id); }
   proxy(name) { if (!this.px.has(name)) this.px.set(name, unpack(`${this.base}px/${name}.pack${this.v}`).then((d) => this._prep(d))); return this.px.get(name); }
   tex(name, srgb = true, rep = false) {
-    const k = name + srgb + rep; if (!this.tx.has(k)) this.tx.set(k, new Promise((ok, bad) => this.loader.load(`${this.base}tex/${name}${this.v}`, (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; ok(t); }, undefined, () => bad(new Error('Tekstura yüklənmədi: ' + name))))); return this.tx.get(k);
+    const k = name + srgb + rep; if (!this.tx.has(k)) this.tx.set(k, new Promise((ok, bad) => this.loader.load(`${this.base}tex/${name}${this.v}`, (t) => { if (PHONE) small(t); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 2 : 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; ok(t); }, undefined, () => bad(new Error('Tekstura yüklənmədi: ' + name))))); return this.tx.get(k);
   }
   _body() {                                              // üzlər → üçbucaqlar, (verteks, uv) tikişləri
     const { fv, fuv, uv } = this.core, key = new Map(), rv = [], ru = [], ix = []; for (let q = 0; q < fv.length; q += 4) { const c = []; for (let i = 0; i < 4; i++) { const k = fv[q + i] * 30000 + fuv[q + i]; let r = key.get(k); if (r === undefined) { r = rv.length; key.set(k, r); rv.push(fv[q + i]); ru.push(uv[fuv[q + i] * 2], uv[fuv[q + i] * 2 + 1]); } c.push(r); } ix.push(c[0], c[1], c[2]); if (c[3] !== c[0] && c[3] !== c[2]) ix.push(c[0], c[2], c[3]); }

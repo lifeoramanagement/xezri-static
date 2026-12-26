@@ -322,6 +322,6 @@ export function highlights(g,V){
   });
   cam.position.set(6+u*3,4.4,cam.aspect<1?14:5-u*4);cam.lookAt(0,1,-8-kick*7);r.render(scene,cam);id=requestAnimationFrame(play);
  }
- tag.onclick=g.endWalk=()=>{cancelAnimationFrame(id);root.remove();cube.dispose();orb.dispose();crowd.dispose();mats.forEach(m=>m.dispose());r.dispose();g.endWalk=null;g.setSpeed(speed);};
+ tag.onclick=g.endWalk=()=>{cancelAnimationFrame(id);root.remove();cube.dispose();orb.dispose();crowd.dispose();mats.forEach(m=>m.dispose());r.dispose();r.forceContextLoss();g.endWalk=null;g.setSpeed(speed);};
  id=requestAnimationFrame(play);
 }
