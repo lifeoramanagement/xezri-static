@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { T, U } from './geo.js';
 import { Props, human, animal, shark, SEX, LITE } from './glb30.js';
+import { ERA } from './eraflag.js';
 
 const N = 64, TAU = Math.PI * 2;
 const toWorld = (b, x, z) => { const a = b.rot * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a); return [b.cx + x * cs + z * sn, b.cz - x * sn + z * cs]; };
@@ -58,7 +59,7 @@ export class City30 {
       if (b.type === 'stadium' && W.v25?.match && day) { for (let k = 0; k < 4; k++) { const a = k * 1.4 + b.id, r = b.size * 5 + 3; out.push({ key: `fan${b.id}_${k}`, av: pick(b, 20 + k), anims: ['cheer-two-arms'], x: b.cx + Math.cos(a) * r, z: b.cz + Math.sin(a) * r, ry: Math.atan2(b.cx - (b.cx + Math.cos(a) * r), b.cz - (b.cz + Math.sin(a) * r)), anim: 'cheer-two-arms' }); } }
     }
     // ən yaxın 14 nəfər
-    for (const o of out) o.d = Math.hypot(o.x - gx, o.z - gz); out.sort((a, b) => a.d - b.d); return out.slice(0, LITE.on ? 3 : (({ low: 5, medium: 10, high: 14 })[W.quality] ?? 10));
+    for (const o of out) o.d = Math.hypot(o.x - gx, o.z - gz); out.sort((a, b) => a.d - b.d); return out.slice(0, ERA.on && ERA.i < 2 ? 0 : LITE.on ? 3 : (({ low: 5, medium: 10, high: 14 })[W.quality] ?? 10));
   }
 
   update(dt, rdt, h, cam) {
@@ -75,7 +76,7 @@ export class City30 {
       const fx = W.roads22?.fix || []; let nc = 0; for (const q of fx) { if (nc > 9) break; const x = (q % N) * T + 5, z = ((q / N) | 0) * T + 5; if (!near(x, z, 200)) continue; for (const [a, c] of [[-2.2, -2.2], [2.2, 2.2], [-2.2, 2.2]]) this.cone.put(x + a, 0.06, z + c, a); nc++; }
       for (const b of list) { if (!near(b.cx, b.cz, 200)) continue; const R = b.size * 5;
         if (['oldhouse', 'caravan', 'bazaar', 'boulevard', 'fortress'].includes(b.type)) { for (const [cx, cz] of [[-1, 1], [1, 1]]) { const [x, z] = toWorld(b, cx * (R - 0.6), R - 0.6); this.lantern.put(x, 0.05, z, b.rot * Math.PI / 2 + (cx > 0 ? Math.PI : 0), 1); } if (b.type !== 'boulevard' && b.id % 2 === 0) { const p = free(b, [R - 1.8, R - 3]); if (p) this.well.put(p[0], 0.02, p[1], b.id); } }
-        if ((b.type === 'cityhall' || b.type === 'shop' || b.type === 'market') && b.id % 3 === 0) { const [x, z] = toWorld(b, R - 0.7, R - 0.5); this.phone.put(x, 0.05, z, b.rot * Math.PI / 2 + Math.PI); }
+        if ((b.type === 'cityhall' || b.type === 'shop' || b.type === 'market') && b.id % 3 === 0 && !(ERA.on && ERA.i < 2)) { const [x, z] = toWorld(b, R - 0.7, R - 0.5); this.phone.put(x, 0.05, z, b.rot * Math.PI / 2 + Math.PI); }
         if (['beach', 'boulevard', 'pierfood', 'marina', 'hotel'].includes(b.type)) { for (const [cx, cz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const [x, z] = toWorld(b, cx * (R - 1.2), cz * (R - 1.2)); this.palm.put(x, 0.02, z, b.id + cx * 2 + cz, 0.8 + hash(b.id + cx) * 0.3); } }
         if (['fishport', 'marina', 'regatta'].includes(b.type)) { for (let k = 0; k < 4; k++) { const p = free(b, [R - 0.6 - (k % 2), R - 2.5]); if (p) this.barrel.put(p[0] + (k > 1 ? 0.9 : 0), 0.02, p[1], k); }
           let best = null, bd = 1e9; for (const p of deep) { const d = Math.hypot(p[0] - b.cx, p[1] - b.cz); if (d < bd) { bd = d; best = p; } } if (best && bd < 80) { const a = Math.atan2(best[0] - b.cx, best[1] - b.cz); for (let k = 0; k < 3; k++) this.buoy.put(best[0] + Math.cos(a + k * 2) * 6, -0.3 + Math.sin(this.t * 1.3 + k) * 0.08, best[1] + Math.sin(a + k * 2) * 6, this.t * 0.2 + k); } }

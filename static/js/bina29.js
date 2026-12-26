@@ -101,3 +101,53 @@ export const OLD29 = { house: [ich0, ich1, ich2, ich3], oldhouse: [ich0, ich1, i
 export const BINA = { apartment: [neft, sovet, yeni], tower: [bullur, yelken, bag], bizcenter: [ekran], office: [ekran, yeni], hotel: [qrand] };
 /** Hansı binalar yeni üslubdadır: bina nömrəsinə görə sabitdir (hər açılışda eyni qalır) */
 export function pick28(type, id) { const l = BINA[type]; if (!l) return -1; const r = (Math.imul(id + 11, 2654435761) >>> 0) / 4294967296, S = type === 'tower' ? .6 : .55; return r < S ? 100 + Math.min(l.length - 1, Math.floor(r / S * l.length)) : -1; }
+
+// ---------------- V36 · «Bakı əsrlər boyu»: köhnə dövrlərin xidmət binaları
+const WOOD = 0x5b3a26, DWOOD = 0x3b2a1e, OIL = 0x161412, SAND = 0xcdbb98;
+/** Mədrəsə: həyətli tağlı bina, baş portal (piştaq) və günbəz */
+function medrese(g, L) { stones(g, 2); const n = 1 + (L > 2 ? 1 : 0), fh = 4, h = n * fh;
+  for (const [x, z, w, d] of [[0, -6.4, 17, 5], [-6.6, 1.2, 4.4, 10.6], [6.6, 1.2, 4.4, 10.6]]) oldBody(g, x, z, w, d, n, fh);
+  for (let f = 0; f < n; f++) for (const u of [-5.2, -2.6, 2.6, 5.2]) { g.box(u, .3 + f * fh, -3.84, 1.6, 2.6, .12, 0x3a2a1c); g.ring(u, 2.9 + f * fh, -3.8, .8, .1, OS2, 14, 0, true, Math.PI); }
+  g.box(0, .05, -1.8, 5.2, h + 3.2, 2.4, OST, FX.TINT); g.box(0, .05, -.55, 3, h + 1.2, .2, 0x2f3b45); g.ring(0, h + 1.2, -.5, 1.5, .18, 0x2e7f86, 20, FX.METAL, true, Math.PI);
+  for (const x of [-2.25, 2.25]) g.box(x, .05, -.5, .5, h + 3.2, .5, OS2); g.box(0, h + 3.2, -1.8, 5.6, .35, 2.8, OS2);
+  g.cyl(0, h + .1, -6.4, 2.4, 2.4, 1, OS2, 18); g.dome(0, h + 1.1, -6.4, 2.3, 2.4, 0x2e7f86, FX.METAL, 20); g.ball(0, h + 3.5, -6.4, .16, .3, .16, BR, 0, FX.METAL);
+  g.flat(0, .08, 3, 7, 6, 0xb9ae98); g.cyl(0, .05, 3.2, 1.1, 1.2, .5, OS2, 14); g.flat(0, .56, 3.2, 1.6, 1.6, 0x5fa4b4, FX.POOL); g.tree(-2.6, 5.4, .6, 1); g.tree(2.6, 5.4, .6, 1); g.h = h + 4.5; }
+/** Loğman evi: günbəzli daş ev, dərman bitkiləri bağı, havan daşı */
+function lohman(g, L) { stones(g, 2); const n = L > 1 ? 2 : 1, h = oldBody(g, -2, -3, 11, 8, n, 3.6), F = side(0, 11, 8, -2, -3); oldDoor(g, F, -2, WD[1], 1.6); for (const u of [1.5, 4]) oldWin(g, 0, F, -2, -3, u, 1); for (let f = 1; f < n; f++) susheband(g, F, 1.5, f * 3.6 + .25, 5, WD[1]);
+  g.cyl(-4, h + .1, -3.5, 1.8, 1.8, .7, OS2, 16); g.dome(-4, h + .8, -3.5, 1.7, 1.6, 0xd9c7a3); g.box(1.5, h, -4, 1, 1.3, .9, OS2);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { g.box(-6 + i * 3.4, .05, 4 + j * 2.6, 2.6, .35, 1.6, 0x8a6a48); for (let k = 0; k < 3; k++) g.bush(-6.8 + i * 3.4 + k * .8, 4 + j * 2.6, .42 + (i + k) % 3 * .08); }
+  g.box(6.2, .05, 1.4, 2.2, .9, 2.2, OS2); g.cyl(6.2, .95, 1.4, .55, .45, .5, 0x8f8a80, 12); g.box(-2, 3.2, 1.05, 2.4, .5, .12, 0x2d6e3a); g.h = h + 2.4; }
+/** Darğa məntəqəsi: dairəvi keşik qülləsi, dişli bürc, yanında daş ev */
+function darga(g, L) { stones(g, 2); const H = 9 + L * 1.5; g.cyl(-4, .05, -3, 3, 3.3, H, OST, 18); g.cyl(-4, H, -3, 3.4, 3.4, .5, OS2, 18); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.box(-4 + Math.sin(a) * 3.1, H + .5, -3 + Math.cos(a) * 3.1, .8, .9, .8, OST); }
+  for (const y of [3, 6]) for (const a of [0, 2.1, 4.2]) g.box(-4 + Math.sin(a) * 3.15, y, -3 + Math.cos(a) * 3.15, .35, 1, .35, 0x2b2622); g.box(-4, H + 1.4, -3, .08, 2.4, .08, 0x5b4630); g.box(-3.4, H + 2.8, -3, 1.1, .7, .04, 0x8d2430);
+  const h = oldBody(g, 3.5, -2, 7, 7, 1 + (L > 2 ? 1 : 0)), F = side(0, 7, 7, 3.5, -2); oldDoor(g, F, 0, WD[0], 1.5); oldWin(g, 0, F, 3.5, -2, 2.3, 1); oldWin(g, 0, F, 3.5, -2, -2.3, 1);
+  g.box(-4, .05, .55, 1.6, 2.4, .2, 0x3a2a1c); g.lamp(1, 4.5, 3.2); g.h = H + 3; }
+/** Ovdan və keşikçilər: yeraltı su anbarına enən tağlı giriş, günbəzli üst, su çəlləkləri */
+function ovdan(g, L) { stones(g, 2); g.box(-3, .05, -2, 9, 1.6, 9, OS2); g.dome(-3, 1.6, -2, 4.2, 2.6, OST, 0, 20); g.ball(-3, 4.25, -2, .2, .4, .2, OS2);
+  g.box(-3, .05, 3.3, 3.6, 3.4, 1.6, OST, FX.TINT); g.box(-3, .05, 4.12, 1.8, 2.3, .1, 0x1c1a18); g.ring(-3, 2.35, 4.15, .9, .14, OS2, 14, 0, true, Math.PI); for (let i = 0; i < 4; i++) g.box(-3, .05 - i * .02, 4.6 + i * .5, 1.8, .2, .5, 0xa8a094);
+  const h = oldBody(g, 5, -3, 6, 7, 1 + (L > 1 ? 1 : 0)), F = side(0, 6, 7, 5, -3); oldDoor(g, F, -.8, WD[2], 1.5); oldWin(g, 0, F, 5, -3, 1.6, 1);
+  for (let i = 0; i < 5; i++) { g.cyl(2.2 + i * 1.1, .05, 3.6, .45, .5, 1.1, WOOD, 10); g.cyl(2.2 + i * 1.1, .6, 3.6, .52, .52, .08, 0x2b2622, 10); } g.box(6, .05, 6, 3, .3, 1.6, WOOD); for (const x of [4.9, 7.1]) g.cyl(x, .35, 6.9, .45, .45, .12, DWOOD, 10, 0); g.h = Math.max(h, 4.6) + 1; }
+/** Divanxana: səkkizbucaqlı sütunlu köşk, hündür kürsü, tağlı qalereya */
+function divanxana(g, L) { stones(g, 3); g.box(0, .05, -2, 14, 1.4, 14, OS2); for (let i = 0; i < 5; i++) g.box(0, .05, 5.4 + i * .5, 6, 1.4 - i * .28, .5, 0xd2c4a6);
+  const r = 5, P = pt(8, (a) => [Math.sin(a + Math.PI / 8) * r, -2 + Math.cos(a + Math.PI / 8) * r]); for (const [x, z] of P) { g.cyl(x, 1.45, z, .38, .32, 5, OST, 10); g.box(x, 6.45, z, .9, .4, .9, OS2); }
+  g.cyl(0, 1.45, -2, 3.2, 3.2, 5.4, OST, 16, FX.TINT); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.box(Math.sin(a) * 3.25, 2, -2 + Math.cos(a) * 3.25, .9, 2.6, .9, 0x3a2a1c, 0, a); }
+  g.cyl(0, 6.85, -2, r + .9, r + .9, .5, OS2, 8); g.cyl(0, 7.35, -2, 3.5, 3.5, 1.6, OST, 16); g.dome(0, 8.95, -2, 3.5, 3.4, 0xd9c7a3, 0, 20); g.ball(0, 12.4, -2, .2, .45, .2, BR, 0, FX.METAL);
+  for (const [x, z, w, d] of [[0, -12.2, 28, 4.6], [-12.2, 2, 4.6, 22], [12.2, 2, 4.6, 22]]) { oldBody(g, x, z, w, d, 1 + (L > 2 ? 1 : 0), 4); }
+  for (const u of [-9, -6, -3, 3, 6, 9]) { g.box(u, .3, -9.84, 2, 2.9, .12, 0x3a2a1c); g.ring(u, 3.2, -9.8, 1, .1, OS2, 14, 0, true, Math.PI); }
+  for (const x of [-8, 8]) { g.tree(x, 9, .7, 1); g.tree(x, 12.5, .7, 1); } g.h = 13; }
+/** Neft quyusu (XV əsr): əllə qazılmış quyu, ağac çarx, dəri tuluqlar, qara gölməçə */
+function quyu(g, L) { g.flat(0, .05, 0, 20, 20, SAND); g.flat(2, .07, 3, 9, 6, 0x6e6352); const n = 1 + (L > 1 ? 1 : 0);
+  for (let k = 0; k < n + 1; k++) { const x = -5 + k * 7, z = -3 + (k % 2) * 4; g.cyl(x, .05, z, 1.6, 1.8, 1, OST, 14); g.cyl(x, 1.02, z, 1.25, 1.25, .04, OIL, 14, FX.POOL);
+    for (const s of [-1, 1]) g.beam(x + s * 1.9, .05, z, x + s * .2, 3.2, z, .14, WOOD); g.beam(x - .4, 3.1, z, x + .4, 3.1, z, .22, DWOOD); g.cyl(x, 2.9, z, .3, .3, .5, DWOOD, 8); g.beam(x, 3, z, x, 1.2, z, .03, 0x2b2622);
+    for (let i = 0; i < 3; i++) g.ball(x + 2.4 + i * .7, .45, z + 1.2, .32, .42, .32, 0x4a3324); }
+  g.flat(4, .09, 4, 4, 3, OIL, FX.POOL); g.box(6, .05, -5, 3, 2.2, 3, OST, FX.TINT); g.box(6, 2.25, -5, 3.3, .2, 3.3, TAR); g.box(6, .05, -3.42, 1, 1.8, .1, WD[0]);
+  for (let i = 0; i < 4; i++) g.cyl(-7 + i * .9, .05, 6, .4, .4, .9, WOOD, 10); g.h = 4; }
+/** Taxta buruqlar (1880–1920): qara şəhərin piramida qüllələri, nasos daxması, neft tövləsi */
+function derrick(g, x, z, H) { const b = 1.9, t = .35; for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) g.beam(x + sx * b, .05, z + sz * b, x + sx * t, H, z + sz * t, .14, DWOOD);
+  for (let i = 1; i < 6; i++) { const y = H * i / 6, w = b - (b - t) * i / 6; for (const [ax, az, bx, bz] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) g.beam(x + ax * w, y, z + az * w, x + bx * w, y, z + bz * w, .07, WOOD); }
+  g.box(x, H, z, 1, .3, 1, DWOOD); g.cyl(x + .3, H + .3, z, .35, .35, .2, 0x2b2622, 10); g.box(x, .05, z, 3.6, .3, 3.6, 0x3a2f26); }
+function buruq(g, L) { g.flat(0, .05, 0, 20, 20, 0x5a5146); g.flat(-1, .07, 4, 10, 4, OIL, FX.POOL); const n = 2 + (L > 2 ? 1 : 0);
+  for (let k = 0; k < n; k++) derrick(g, -6 + k * 6, -4 + (k % 2) * 3, 11 + (k % 2) * 2);
+  g.box(6, .05, 4, 4, 3, 3.6, 0x6b4a32); g.gable(6, 3.05, 4, 4.4, 1.4, 4, 0x3a2f26, 0x6b4a32); g.cyl(7.4, 3, 3, .25, .25, 3, 0x2b2622, 8);
+  for (let i = 0; i < 3; i++) g.cyl(-7 + i * 2.6, .05, 7.4, 1, 1, 1.6, 0x2b2622, 12); g.smoke.push([7.4, 6.2, 3, .3]); g.h = 14; }
+export const ERA36 = { school: [medrese], clinic: [lohman], police: [darga], fire: [ovdan], cityhall: [divanxana], oil: [quyu, buruq], library: [ich2], workshop: [ichB], bakery: [ich3], barber: [ich3], shop: [ich3] };

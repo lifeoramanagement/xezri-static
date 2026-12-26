@@ -5,6 +5,14 @@ import { Crowd } from './crowd.js';
 import { DIRS } from './roads.js';
 import { carGeo, boatGeo } from './cars.js';
 import { Autos } from './autos.js';
+import { ERA } from './eraflag.js';
+/** V36: köhnə dövrlərdə maşın əvəzinə at arabası (qabaqda at, arxada iki təkərli fayton) */
+function cartGeo() { const g = new Geo(); g.seed = 7; const H = 0x6b4a32, D = 0x3b2a1e, W = 0x8a6a48;
+  g.box(0, 1.05, 1.9, 0.55, 0.65, 1.5, H); g.box(0, 1.45, 2.75, 0.32, 0.75, 0.38, H, 0, 0); g.box(0, 1.95, 3.05, 0.26, 0.28, 0.6, H); g.box(0, 1.55, 1.15, 0.12, 0.5, 0.12, D);
+  for (const [x, z] of [[-.18, 2.45], [.18, 2.45], [-.18, 1.35], [.18, 1.35]]) g.box(x, 0.05, z, 0.12, 1.02, 0.14, D);
+  for (const s of [-1, 1]) g.beam(s * .45, .9, .4, s * .32, 1.1, 1.5, .06, W);
+  g.box(0, 0.75, -0.9, 1.5, 0.12, 2.3, W); for (const s of [-1, 1]) { g.box(s * .72, .87, -.9, .06, .45, 2.3, D); g.ring(s * .8, .62, -1.1, .58, .06, D, 14, 0, true); g.cyl(s * .8, .62, -1.1, .07, .07, .1, D, 6); }
+  g.box(0, .87, -1.9, 1.5, .45, .06, D); g.box(0, 1.1, -.35, 1.1, .5, .5, 0x8d2430, FX.PAINT); g.box(0, .87, -1.4, 1.2, .5, .9, 0xc9b28a); return g.build(); }
 import { Street } from './street22.js';
 import { City23 } from './city23.js';
 import { City24 } from './city24.js';
@@ -66,7 +74,7 @@ export function gapTo(A, B, look) {
 export class Life {
   constructor(world) {
     const { scene, mat, depth } = world; this.w = world;
-    this.fleets = { sedan: new Fleet(scene, carGeo('sedan'), mat, depth, 50), suv: new Fleet(scene, carGeo('suv'), mat, depth, 40), taxi: new Fleet(scene, carGeo('taxi'), mat, depth, 24), sedan2: new Fleet(scene, carGeo('sedan', true), mat, depth, 160), suv2: new Fleet(scene, carGeo('suv', true), mat, depth, 100), taxi2: new Fleet(scene, carGeo('taxi', true), mat, depth, 40), bus: new Fleet(scene, carGeo('bus'), mat, depth, 24), truck: new Fleet(scene, carGeo('truck'), mat, depth, 40), fire: new Fleet(scene, carGeo('fire'), mat, depth, 6), amb: new Fleet(scene, carGeo('amb'), mat, depth, 6), police: new Fleet(scene, carGeo('police'), mat, depth, 6), police2: new Fleet(scene, carGeo('police', true), mat, depth, 6), garbage: new Fleet(scene, carGeo('garbage'), mat, depth, 4), school: new Fleet(scene, carGeo('school'), mat, depth, 6) };
+    this.fleets = { sedan: new Fleet(scene, carGeo('sedan'), mat, depth, 50), suv: new Fleet(scene, carGeo('suv'), mat, depth, 40), taxi: new Fleet(scene, carGeo('taxi'), mat, depth, 24), sedan2: new Fleet(scene, carGeo('sedan', true), mat, depth, 160), suv2: new Fleet(scene, carGeo('suv', true), mat, depth, 100), taxi2: new Fleet(scene, carGeo('taxi', true), mat, depth, 40), bus: new Fleet(scene, carGeo('bus'), mat, depth, 24), cart: new Fleet(scene, cartGeo(), mat, depth, 120), truck: new Fleet(scene, carGeo('truck'), mat, depth, 40), fire: new Fleet(scene, carGeo('fire'), mat, depth, 6), amb: new Fleet(scene, carGeo('amb'), mat, depth, 6), police: new Fleet(scene, carGeo('police'), mat, depth, 6), police2: new Fleet(scene, carGeo('police', true), mat, depth, 6), garbage: new Fleet(scene, carGeo('garbage'), mat, depth, 4), school: new Fleet(scene, carGeo('school'), mat, depth, 6) };
     this._extras(scene, mat, depth);
     this.autos = new Autos(scene);
     this.men = new Crowd(scene);
@@ -306,7 +314,7 @@ export class Life {
     const grid = new Map(), cell = (x, z) => ((x / 12) | 0) * 4096 + ((z / 12) | 0); const box = new Map(); for (const c of this.cars) { if (c.x === undefined) continue; c.id ||= ++this.carId || (this.carId = 1); const k = cell(c.x, c.z); (grid.get(k) || grid.set(k, []).get(k)).push(c); const jt = c.c.pts[Math.min(c.i + 1, c.c.pts.length - 1)][2]; if (this.junc.has(jt)) (box.get(jt) || box.set(jt, []).get(jt)).push(c); }
     for (const f of Object.values(this.fleets)) f.begin(); this.autos.begin(); let nb = 0, jams = 0, ns = 0; const flash = (this.time * 5) % 2 < 1, RED = [1, 0.08, 0.06], BLUE = [0.1, 0.35, 1], sv = new THREE.Vector3();
     const draw = (c, x, z, r, sc) => {
-      O.position.set(x, 0.08, z); O.rotation.set(0, r, 0); O.scale.setScalar(sc); O.updateMatrix(); const f2 = this.fleets[c.kind + '2'], f1 = this.fleets[c.kind], far = (x - cam.position.x) ** 2 + cam.position.y ** 2 + (z - cam.position.z) ** 2 > 8100, md = Autos.model(c.kind, c.seed); if (far || !md || !this.autos.put(md, O.matrix, c.col)) (f2 && (far || f1.n >= f1.cap) ? f2 : f1).put(O.matrix, c.col, c.seed, 0);
+      O.position.set(x, 0.08, z); O.rotation.set(0, r, 0); O.scale.setScalar(sc); O.updateMatrix(); const f2 = this.fleets[c.kind + '2'], f1 = this.fleets[c.kind], far = (x - cam.position.x) ** 2 + cam.position.y ** 2 + (z - cam.position.z) ** 2 > 8100, E = ERA.on ? ERA.i : 3, md0 = Autos.model(c.kind, c.seed), md = E === 2 && md0 ? 'retro' : md0; if (E < 2) { this.fleets.cart.put(O.matrix, c.col, c.seed, 0); return; } if (far || !md || !this.autos.put(md, O.matrix, c.col)) (f2 && (far || f1.n >= f1.cap) ? f2 : f1).put(O.matrix, c.col, c.seed, 0);
       if ((c.kind === 'amb' || c.kind === 'police') && ns < 38) { const top = c.kind === 'amb' ? 2.56 : md && !far ? (this.autos.top('sedan') || 1.45) + 0.06 : 1.56; for (const k of [-1, 1]) { sv.set(k * 0.3, top, c.kind === 'amb' ? 1.6 : -0.25).applyMatrix4(O.matrix); O.position.copy(sv); O.updateMatrix(); this.sirens.setMatrixAt(ns, O.matrix); this.sirens.instanceColor.array.set((k > 0) === flash ? RED : BLUE, ns * 3); ns++; O.position.set(x, 0.08, z); O.updateMatrix(); } }
       if (night > 0.15 && nb < 260 && !c.parked) { this.beams.setMatrixAt(nb++, O.matrix); }
     };
@@ -361,13 +369,14 @@ export class Life {
       this.men.put(this.men.who(p.id,p.id%2?'f':'m',26),false,O.matrix,p.s/1.7,.5);
     }
     if (!far) this._play(h, cam);
+    const E = ERA.on ? ERA.i : 3;   // V36: köhnə dövrlərdə avtobus, dron, helikopter, monorels və s. yoxdur
     this.street.update(dt, rdt, h, cam);
-    this.x23.update(dt, rdt, h, cam);
+    if (E >= 2) this.x23.update(dt, rdt, h, cam);
     this.x24.update(dt, rdt, h, cam);
-    this.x25.update(dt, rdt, h, cam);
-    this.x26.update(dt, rdt, h, cam);
+    if (E >= 2) this.x25.update(dt, rdt, h, cam);
+    if (E >= 2) this.x26.update(dt, rdt, h, cam);
     this.x27.update(dt, rdt, h, cam);
-    this.x28.update(dt, rdt, h, cam);
+    if (E >= 2) this.x28.update(dt, rdt, h, cam);
     this.x30.update(dt, rdt, h, cam);
     this.placards.begin();
     const ch = (this.w.protest || this.w.campaign) && !far && this.w.list?.find((b) => b.type === 'cityhall'), cols = this.w.protest ? this.signCols : this.flagCols;   // etiraz və ya seçki mitinqi

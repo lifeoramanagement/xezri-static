@@ -1,5 +1,6 @@
 // Yol şəbəkəsinin həndəsəsi: səkilər, zolaqlar, piyada keçidləri, körpülər, işıqforlar, dirəklər.
 import { Geo, FX, T } from './geo.js';
+import { ERA } from './eraflag.js';
 
 const N = 64;
 const ASPH = 0x4d5257, ASPH2 = 0x454a50, WALK = 0xcfc7b8, CURB = 0xe4ddd0, WHITE = 0xf2f0e8, YEL = 0xf0c04a;
@@ -7,12 +8,12 @@ export const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 
 const OLDST = 0xb5ad9f, OLDW = 0xd8c9ab;
 export function buildRoads(roads, water, old = null) {
-  const g = new Geo(), lamps = [], props = [];
+  const g = new Geo(), lamps = [], props = [], E = ERA.on ? ERA.i : 3;   // V36: XV əsrdə torpaq yol, neft bumunda daş döşəmə, işıqfor yalnız Sovet dövründən
   for (const [t, kind] of roads) {
     const x = t % N, z = (t / N) | 0, cx = x * T + 5, cz = z * T + 5, av = kind === 'avenue', wet = water[t] === '1';
     const c = DIRS.map(([dx, dz]) => (x === 0 && dx === -1 && roads.get(t) === 'avenue' && z === 30) || (x + dx >= 0 && x + dx < N && z + dz >= 0 && z + dz < N && roads.has((z + dz) * N + x + dx)));
     const n = c.filter(Boolean).length, hw = av ? 4.25 : 3.4, sw = 5 - hw, sh = 0.2;
-    const st = !!old?.has(t), col = st ? OLDST : av ? ASPH2 : ASPH, RF = st ? 0 : FX.ROAD, WK = st ? OLDW : WALK;   // V29: İçərişəhərdə daş döşəmə
+    const st = !!old?.has(t) || E < 2, col = E === 0 ? 0xa08e6c : st ? OLDST : av ? ASPH2 : ASPH, RF = st ? 0 : FX.ROAD, WK = st ? OLDW : WALK;   // V29: İçərişəhərdə daş döşəmə
     g.flat(cx, 0.07, cz, hw * 2, hw * 2, col, RF);
     DIRS.forEach(([dx, dz], i) => {
       const ox = cx + dx * (hw + sw / 2), oz = cz + dz * (hw + sw / 2), w = dx ? sw : hw * 2, d = dz ? sw : hw * 2;
@@ -48,7 +49,7 @@ export function buildRoads(roads, water, old = null) {
       if (!wet && (x + z) % 3 === 2) {                 // küçə əşyası: yanğın kranı, zibil qabı, elektrik qutusu, qəhvə arabası
         const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, r = h - Math.floor(h), side = (x * 7 + z) % 2 ? 1 : -1, v = side * (hw + sw * 0.55), u = (x * 3 + z) % 2 ? 2.7 : -2.7;
         const k = r < 0.34 ? 'trash' : r < 0.56 ? 'hydrant' : r < 0.74 ? 'box' : r < 0.82 ? 'cart' : r < 0.92 ? 'bench' : null;
-        if (k) { const px = alongX ? cx + u : cx + v, pz = alongX ? cz + v : cz + u, rot = alongX ? (side < 0 ? 0 : Math.PI) : (side < 0 ? Math.PI / 2 : -Math.PI / 2); props.push([k, px, pz, rot]); }
+        if (k && (E >= 2 || (E === 1 && (k === 'bench' || k === 'cart')))) { const px = alongX ? cx + u : cx + v, pz = alongX ? cz + v : cz + u, rot = alongX ? (side < 0 ? 0 : Math.PI) : (side < 0 ? Math.PI / 2 : -Math.PI / 2); props.push([k, px, pz, rot]); }
       }
       if(!wet && (x+z)%3===1) {
         const bench=(u,y,v,w,h,d,c)=>alongX?g.box(cx+u,y,cz+v,w,h,d,c):g.box(cx+v,y,cz+u,d,h,w,c);
@@ -60,7 +61,12 @@ export function buildRoads(roads, water, old = null) {
         bench(-1.83,.2,edge,.43,.78,.43,0x25554c);
         bench(-1.83,1,edge,.51,.09,.5,0x192e33);
       }
-      if ((x + z) % 2 === 0) {
+      if ((x + z) % 2 === 0 && E === 1) {        // V36: neft bumu – qaz fənəri
+        const s = (x + z) % 4 === 0 ? 1 : -1, lx = alongX ? cx : cx + s * (hw + sw * 0.6), lz = alongX ? cz + s * (hw + sw * 0.6) : cz;
+        g.cyl(lx, 0.2, lz, 0.16, 0.1, 0.5, 0x1f2326, 8, FX.METAL); g.cyl(lx, 0.7, lz, 0.06, 0.05, 2.9, 0x1f2326, 6, FX.METAL); g.box(lx, 3.6, lz, 0.42, 0.5, 0.42, 0xffcf7a, FX.GLOW); g.cone(lx, 4.1, lz, 0.36, 0.35, 0x1f2326, 4, FX.METAL, 0, Math.PI / 4);
+        lamps.push([lx, lz]);
+      }
+      if ((x + z) % 2 === 0 && E >= 2) {
         const s = (x + z) % 4 === 0 ? 1 : -1, lx = alongX ? cx : cx + s * (hw + sw * 0.6), lz = alongX ? cz + s * (hw + sw * 0.6) : cz;
         g.cyl(lx, 0.2, lz, 0.09, 0.06, 5.6, 0x39434a, 6, FX.METAL);
         const ax = alongX ? lx : lx - s * 1.5, az = alongX ? lz - s * 1.5 : lz;
@@ -76,12 +82,12 @@ export function buildRoads(roads, water, old = null) {
         if (!c[i] || st) return;
         for (let k = -3; k <= 3; k++) { const s = k * (hw / 3.6), px = cx + dx * 4.25 + (dx ? 0 : s), pz = cz + dz * 4.25 + (dz ? 0 : s); g.flat(px, 0.088, pz, dx ? 1.2 : 0.5, dz ? 1.2 : 0.5, WHITE, FX.ROAD); }
       });
-      [[1, 1], [-1, -1]].forEach(([sx, sz], i) => {
+      if (E >= 2) [[1, 1], [-1, -1]].forEach(([sx, sz], i) => {
         const px = cx + sx * (hw + sw * 0.45), pz = cz + sz * (hw + sw * 0.45);
         g.box(px, 0.2, pz, 0.12, 3.6, 0.12, 0x2c3338, FX.METAL); g.box(px, 2.7, pz, 0.36, 1.1, 0.36, 0x1d2226);
         for (const [a, b, w, d, f] of [[0.2, 0, 0.06, 0.22, 0], [-0.2, 0, 0.06, 0.22, 0], [0, 0.2, 0.22, 0.06, 1], [0, -0.2, 0.22, 0.06, 1]]) { signal(g, px + a, 3.45, pz + b, w, d, 0.6 * f); signal(g, px + a, 2.95, pz + b, w, d, 0.2 + 0.4 * f); }
       });
-      lamps.push([cx, cz]);
+      if (E >= 1) lamps.push([cx, cz]);
     }
     if (wet) {   // körpü: nazik tabliya, altında iki tir, dayaqlar və başlıqları, beton parapet; altından su görünür
       const az = alongX ? 0 : 1, L2 = (u, v) => (az ? [cx + u, cz + v] : [cx + v, cz + u]);

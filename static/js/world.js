@@ -10,8 +10,18 @@ import { Geo, FX, SF, T, U, makeMaterial, makeDepth, instanced, loadSurfaces } f
 import { loadPeople } from './crowd.js';
 import { Forest, loadTrees } from './forest.js';
 import { old29, fronts, model, variantOf, STYLE, setTheme, prewarm } from './models.js';
+import { ERA36 } from './bina29.js';
+/** V36: binanın tikildiyi dövrün üslubu (köhnə binalar öz dövründə qalır) */
+function eraVariant(b) { const e = b.e, t = b.type, h = (b.id * 5 + (b.id >> 2)) >>> 0;
+  if (e <= 1 && (t === 'house' || t === 'oldhouse')) return 200 + h % 4;
+  if (e <= 1 && (t === 'townhouse' || t === 'villa')) return 200 + h % 2;
+  if (t === 'apartment') return e === 1 ? 100 : e === 2 ? 101 : e === 0 ? 200 + h % 2 : null;
+  if (t === 'oil' && e <= 1) return 300 + e;
+  if (e <= 1 && ERA36[t]) return 300;
+  return null; }
 import { themeOf, pick } from './themes.js';
 import { buildRoads } from './roads.js';
+import { ERA } from './eraflag.js';
 import { loadProps, Props } from './props.js';
 import { loadAutos } from './autos.js';
 import { Sky } from './sky.js';
@@ -184,7 +194,7 @@ export class World {
   _highway() { if (this.hw) return; const g = new Geo(), n = 60; for (let i = 0; i < n; i++) { const x = -5 - i * T; g.flat(x, 1.25, 305, 10, 12, 0x454a50); for (const s of [-1, 1]) { g.flat(x, 1.27, 305 + s * 2.6, 4, 0.14, 0xf2f0e8); g.flat(x, 1.27, 305 + s * 5.6, 10, 0.14, 0xf0c04a); g.box(x, 0, 305 + s * 6.6, 10, 1.5, 1, 0xb9b1a2); } g.box(x, 1.2, 305, 10, 0.3, 0.7, 0xe4ddd0); if (i % 3 === 1) { g.cyl(x, 1.2, 305, 0.1, 0.07, 8, 0x39434a, 6); for (const s of [-1, 1]) g.box(x, 9, 305 + s * 1.3, 0.4, 0.14, 1.4, 0xffd89a, FX.GLOW); } } this.hw = new THREE.Mesh(g.build(), this.mat); this.hw.receiveShadow = true; this.scene.add(this.hw); for (let i = 0; i < this.terr.geometry.attributes.position.count; i++) { const p = this.terr.geometry.attributes.position, x = p.getX(i), z = p.getZ(i), d = Math.abs(z - 305); if (x < -2 && d < 60) p.setY(i, THREE.MathUtils.lerp(-0.1, p.getY(i), smooth(d, 16, 60))); } this.terr.geometry.computeVertexNormals(); this.hw.position.y = -1.2; }
 
   setLayout(l) {
-    this.oldT = oldTiles(l); const roads = new Map(l.roads), rk = l.roads.map((r) => r.join()).join(';') + '|' + [...this.oldT].join(); this.setTrees(l.trees);
+    this.oldT = oldTiles(l); const roads = new Map(l.roads), rk = l.roads.map((r) => r.join()).join(';') + '|' + [...this.oldT].join() + '|' + (ERA.on ? ERA.i : ''); this.setTrees(l.trees);
     if (rk !== this.roadKey) { this.roadKey = rk; this.roads = roads; const { geo, lamps, plants, props } = buildRoads(roads, this.state.water, this.oldT); wall29(this, roads); this.forest.set('road', plants); this.props.set(props); if (this.roadMesh) { this.roadMesh.geometry.dispose(); this.roadMesh.geometry = geo; } else { this.roadMesh = new THREE.Mesh(geo, this.mat); this.roadMesh.castShadow = this.roadMesh.receiveShadow = true; this.roadMesh.frustumCulled = false; this.scene.add(this.roadMesh); } this._lampPools(lamps); this.life.setNetwork(roads, this.state.water); }
     this.districts = l.districts; this.dmap = new Map(l.dmap); if (this.list.length) this._buildings();
   }
@@ -197,7 +207,7 @@ export class World {
   setStatus(st, first) { this.st22 = st; this.sky.moonDay = st.day || 0;
     this.v25 = st.v25 || {}; this.v26 = st.v26 || {}; this.v27 = st.v27 || {}; this.v28 = st.v28 || {}; this.floodS = new Set(this.v25.flood || []); this.metro=st.metro11; this.protest = !!st.protest; this.campaign = !!st.campaign; this.trash = !!st.trash; if (st.roads22) { const r = st.roads22; this.roads22 = { worn: r.worn, fix: r.fix, wornS: new Set(r.worn), fixS: new Set(r.fix) }; } this.sky.storm = !!st.storm;
     if (st.festival !== this.festival) { this.festival = st.festival; if (this.list && this.ruins) this._buildings(); }
-    this.ruins = (st.ruins || []).map(([id, type, x, z, rot, size, cause, cost, clear, age]) => ({ id: -id, rid: id, type: 'ruin', ruinOf: type, level: size, v: cause === 'fire' ? 1 : 0, x, z, rot, size, cause, cost, clear, age, flags: 0, res: 0, work: 0 })); const cat = this.catalog.buildings; this.list = st.buildings.map(([id, type, x, z, rot, level, flags, res, work, eff, built]) => ({ id, type, x, z, rot, level, flags, res, work, eff, built, size: cat[type].size })); const ids = new Set(this.list.map((b) => b.id));
+    this.ruins = (st.ruins || []).map(([id, type, x, z, rot, size, cause, cost, clear, age]) => ({ id: -id, rid: id, type: 'ruin', ruinOf: type, level: size, v: cause === 'fire' ? 1 : 0, x, z, rot, size, cause, cost, clear, age, flags: 0, res: 0, work: 0 })); const cat = this.catalog.buildings; this.list = st.buildings.map(([id, type, x, z, rot, level, flags, res, work, eff, built, e]) => ({ id, type, x, z, rot, level, flags, res, work, eff, built, e, size: cat[type].size })); const ids = new Set(this.list.map((b) => b.id));
     if (!first && this.known) for (const b of this.list) { const o = this.known.get(b.id); if (!o || o.level !== b.level) { this.birth.set(b.id, U.uTime.value); this.life.dust((b.x + b.size / 2) * T, (b.z + b.size / 2) * T, b.size); } if (o && b.flags & 16 && !(o.flags & 16)) this.life.fireTruck(b.id); }
     if (!first && this.known) for (const [id, o] of this.known) if (!ids.has(id)) this.life.dust((o.x + o.size / 2) * T, (o.z + o.size / 2) * T, o.size * 1.4);
     this.byId = new Map(this.list.map((b) => [b.id, b])); this.known = this.byId; this.occ.clear(); for (const b of [...this.list, ...this.ruins]) for (let i = 0; i < b.size; i++) for (let j = 0; j < b.size; j++) this.occ.set((b.z + j) * N + b.x + i, b.id); this._buildings(); urban(this,st.metro11); (this.old29 ||= new Shore29(this)).build(); this.sky.set(st.weather, st.season); this.life.setData(null, st.traffic);
@@ -217,7 +227,8 @@ export class World {
       const p = (this.tt % 140) / 140, k = p < 0.3 ? 1 - p / 0.3 : p < 0.7 ? 0 : (p - 0.7) / 0.3, e = k * k * (3 - 2 * k), d = 40 + e * 380, an = cr.sea;   // gəlir, 40% dayanır, gedir
       O.position.set(cr.cx + Math.sin(an) * d + Math.cos(an) * 14, -0.3, cr.cz + Math.cos(an) * d - Math.sin(an) * 14); O.rotation.set(0, an + (p < 0.3 ? Math.PI : 0), 0); O.scale.setScalar(1); O.updateMatrix(); sm.setMatrixAt(0, O.matrix); sm.instanceMatrix.needsUpdate = true; }
   }
-  variant(b) { const c = (b.z + (b.size >> 1)) * N + b.x + (b.size >> 1); return this.oldT?.has(c) && old29(b.type) >= 0 ? 200 + (b.id * 5 + (b.id >> 2)) % old29(b.type) : variantOf(b.type, b.id); }   // V29: İçərişəhər rayonunda evlər daş memarlıqdadır
+  variant(b) { if (ERA.on && b.e != null && b.e < 3) { const v = eraVariant(b); if (v != null) return v; }
+    const c = (b.z + (b.size >> 1)) * N + b.x + (b.size >> 1); return this.oldT?.has(c) && old29(b.type) >= 0 ? 200 + (b.id * 5 + (b.id >> 2)) % old29(b.type) : variantOf(b.type, b.id); }   // V29: İçərişəhər rayonunda evlər daş memarlıqdadır
   models(b) { return b.type === 'ruin' ? null : model(b.type, b.level, this.variant(b)); }
   _buildings() {
     const by = new Map(), c = new THREE.Color(), green = []; this.emitters = [];

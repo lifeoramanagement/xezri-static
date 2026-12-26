@@ -1,7 +1,8 @@
 // Bütün tikililərin prosedur 3D modelləri. Mərkəz (0,0,0), fasad +z tərəfə baxır.
 import './cars.js';
 import { Geo, FX, T } from './geo.js';
-import { BINA, OLD29, pick28 } from './bina29.js';
+import { BINA, OLD29, pick28, ERA36 } from './bina29.js';
+import { ERA } from './eraflag.js';
 
 const C = {
   stone: 0xe3d3b4, cream: 0xf2e8d5, white: 0xf4f2ec, pave: 0xc9c1b2, pave2: 0xb5ad9f, asphalt: 0x565b60, lawn: 0x86ad58, dark: 0x3a4147, terra: 0xb9583a,
@@ -1414,7 +1415,7 @@ export function prewarm(types, maxLevel = 3) {
   idle(run);
 }
 export function model(type, level, v = 0) {
-  const k = `${type}|${level}|${v}|${THEME?.id || ''}`;
+  const old = ERA.on && ERA.i < 2, k = `${type}|${level}|${v}|${THEME?.id || ''}${old ? '|e' : ''}`;   // V36: köhnə dövrlərdə həyətlərdə maşın olmur
   if (!cache.has(k)) {
     Geo.swap = THEME?.swap || null; const g = new Geo();
     if(fronts[type] && v){
@@ -1425,8 +1426,10 @@ export function model(type, level, v = 0) {
       Geo.swap={...Geo.swap,[brass]:metal,[C.stone]:stone,[ivory]:stone,[0xcfc8ba]:paving};
     }
     g.seed = 17 + level * 31 + v * 101;
-    if (v >= 200) (OLD29[type])[v - 200](g, level); else if (v >= 100) BINA[type][v - 100](g, level); else M[type](g, level, v);
-    if (v < 100 && ROOF_KIT.has(type)) roofKit(g, type, level * 7 + v);
+    const cf = g.carFn; if (old) g.carFn = null;
+    if (v >= 300) ERA36[type][v - 300](g, level); else if (v >= 200) (OLD29[type])[v - 200](g, level); else if (v >= 100) BINA[type][v - 100](g, level); else M[type](g, level, v);
+    if (old) g.carFn = cf;
+    if (v < 100 && ROOF_KIT.has(type) && !old) roofKit(g, type, level * 7 + v);
     if(fronts[type] && v)for(const side of [-1,1]){
       const x=side*4.39;
       if(v===1||v===4){
