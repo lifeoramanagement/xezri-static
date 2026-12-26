@@ -4,7 +4,7 @@
 // yeni il yolkası və hədiyyələr, akvariumda köpəkbalığı və balıqlar, salonların qarşısında konsept avtomobil.
 import * as THREE from 'three';
 import { T, U } from './geo.js';
-import { Props, human, animal, shark, SEX } from './glb30.js';
+import { Props, human, animal, shark, SEX, LITE } from './glb30.js';
 
 const N = 64, TAU = Math.PI * 2;
 const toWorld = (b, x, z) => { const a = b.rot * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a); return [b.cx + x * cs + z * sn, b.cz - x * sn + z * cs]; };
@@ -13,6 +13,7 @@ const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Mat
 
 export class City30 {
   constructor(life, scene) {
+    LITE.on = life.w?.quality === 'low' || matchMedia('(hover: none)').matches;
     this.L = life; this.scene = scene; this.pool = new Map(); this.loading = 0; this.want = new Set(); this.t = 0; this.plan = []; this.planT = 0;
     const P = (f, cap, fit) => new Props(scene, f, cap, fit);
     this.cone = P('p/cone.glb', 40, (s) => ({ s: 0.75 / s.y }));
@@ -36,7 +37,7 @@ export class City30 {
   }
 
   /** Aktyor hovuzu: açarla saxlanılır, lazım olanda yüklənir, uzaqlaşanda gizlənir */
-  _get(key, make) { let e = this.pool.get(key); if (e) { e.seen = this.t; return e.actor; } if (this.loading >= 2 || this.pool.size >= 34) return null; e = { actor: null, seen: this.t }; this.pool.set(key, e); this.loading++; make().then((a) => { this.loading--; if (!a) { this.pool.delete(key); return; } e.actor = a; this.scene.add(a.obj); a.obj.visible = false; }).catch(() => { this.loading--; this.pool.delete(key); }); return null; }
+  _get(key, make) { let e = this.pool.get(key); if (e) { e.seen = this.t; return e.actor; } const lo = LITE.on; if (this.loading >= (lo ? 1 : 2) || this.pool.size >= (lo ? 10 : 34)) return null; e = { actor: null, seen: this.t }; this.pool.set(key, e); this.loading++; make().then((a) => { this.loading--; if (!a) { this.pool.delete(key); return; } e.actor = a; this.scene.add(a.obj); a.obj.visible = false; }).catch(() => { this.loading--; this.pool.delete(key); }); return null; }
   _place(a, x, z, ry, anim, s = 1) { if (!a) return; a.obj.visible = true; a.obj.position.set(x, 0.02, z); a.obj.rotation.set(0, ry, 0); a.obj.scale.setScalar(s); if (anim) a.play(anim); a.used = this.t; }
 
   _humans(list, h, rain, W, near, gx, gz) {
@@ -57,7 +58,7 @@ export class City30 {
       if (b.type === 'stadium' && W.v25?.match && day) { for (let k = 0; k < 4; k++) { const a = k * 1.4 + b.id, r = b.size * 5 + 3; out.push({ key: `fan${b.id}_${k}`, av: pick(b, 20 + k), anims: ['cheer-two-arms'], x: b.cx + Math.cos(a) * r, z: b.cz + Math.sin(a) * r, ry: Math.atan2(b.cx - (b.cx + Math.cos(a) * r), b.cz - (b.cz + Math.sin(a) * r)), anim: 'cheer-two-arms' }); } }
     }
     // ən yaxın 14 nəfər
-    for (const o of out) o.d = Math.hypot(o.x - gx, o.z - gz); out.sort((a, b) => a.d - b.d); return out.slice(0, ({ low: 5, medium: 10, high: 14 })[W.quality] ?? 10);
+    for (const o of out) o.d = Math.hypot(o.x - gx, o.z - gz); out.sort((a, b) => a.d - b.d); return out.slice(0, LITE.on ? 3 : (({ low: 5, medium: 10, high: 14 })[W.quality] ?? 10));
   }
 
   update(dt, rdt, h, cam) {
@@ -85,7 +86,7 @@ export class City30 {
       if (L.x24) L.x24.glbTree = xmas && this.xtree.ready;
       if (xmas && hall) { const a = L.access(hall.id); let px = hall.cx + hall.size * 5 + 3, pz = hall.cz; if (a !== null && a !== undefined) { px = ((a % N) * T + 5 + hall.cx) / 2; pz = ((((a / N) | 0) * T + 5) + hall.cz) / 2; } this.xtree.put(px, 0.02, pz, 0); for (let k = 0; k < 6; k++) { const an = k / 6 * TAU, g = this.gifts[k % 3]; g.put(px + Math.cos(an) * 2.6, 0.02, pz + Math.sin(an) * 2.6, an * 2); } }
       // akvarium balıqları
-      for (const b of list) { if ((b.type !== 'aquarium' && b.type !== 'oceanarium') || !near(b.cx, b.cz, 120)) continue; for (let i = 0; i < 12; i++) { const p = this.t * (0.2 + (i % 4) * 0.05) + i * 0.9, [x, z] = toWorld(b, Math.sin(p) * 6, 3.5 + Math.cos(p * 1.6 + i) * 1.5); this.fish.put(x, 1 + (i % 5) * 0.55 + Math.sin(this.t + i) * 0.1, z, b.rot * Math.PI / 2 + (Math.cos(p) > 0 ? Math.PI / 2 : -Math.PI / 2)); } }
+      for (const b of list) { if ((b.type !== 'aquarium' && b.type !== 'oceanarium') || !near(b.cx, b.cz, 120)) continue; for (let i = 0; i < (LITE.on ? 4 : 12); i++) { const p = this.t * (0.2 + (i % 4) * 0.05) + i * 0.9, [x, z] = toWorld(b, Math.sin(p) * 6, 3.5 + Math.cos(p * 1.6 + i) * 1.5); this.fish.put(x, 1 + (i % 5) * 0.55 + Math.sin(this.t + i) * 0.1, z, b.rot * Math.PI / 2 + (Math.cos(p) > 0 ? Math.PI / 2 : -Math.PI / 2)); } }
     }
 
     // --- at arabası: köhnə şəhər/bulvar varsa, gündüz bələdiyyənin ətrafında gəzir
@@ -100,7 +101,7 @@ export class City30 {
     const used = new Set();
     for (const o of this.plan) { const a = this._get(o.key, o.make); if (!a) continue; used.add(o.key);
       let x = o.x, z = o.z, ry = o.ry; if (o.move) [x, z, ry] = o.move(this.t); this._place(a, x, z, ry, o.anim); if (o.y) a.obj.position.y = o.y(this.t); if (o.dog) { const d = this._get(o.key + 'd', () => animal('dog', ['walk'])); if (d) { used.add(o.key + 'd'); this._place(d, o.dog.x, o.dog.z, o.dog.ry, 'walk'); } } }
-    for (const [k, e] of this.pool) { if (!e.actor) continue; if (!used.has(k)) e.actor.obj.visible = false; else e.actor.mix.update(rdt); if (this.t - e.seen > 30 && !used.has(k)) { this.scene.remove(e.actor.obj); this.pool.delete(k); } }
+    for (const [k, e] of this.pool) { if (!e.actor) continue; if (!used.has(k)) e.actor.obj.visible = false; else e.actor.mix.update(rdt); if (this.t - e.seen > (LITE.on ? 8 : 30) && !used.has(k)) { this.scene.remove(e.actor.obj); this.pool.delete(k); } }
     for (const p of this.props) p.end();
   }
 
