@@ -1,0 +1,15 @@
+Şəhərdəki 3D modellər (V30)
+
+İnsanlar: VALID avatars, Tiffany Do və həmmüəlliflər, MIT lisenziyası (github.com/c-frame/valid-avatars-glb).
+İnsan və heyvan hərəkətləri, pişik, it, at, panda, qağayı: Mesh2Motion, CC0 (github.com/Mesh2Motion).
+Tülkü (Fox): PixelMannen (CC0), tomkranis (CC BY 4.0) — Khronos glTF Sample Assets, dəyişdirilib.
+Maral (DeerArmature), palma, yolka və hədiyyələr: Polygonal Mind, CC0.
+Konsept avtomobil (CarConcept): © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick, CC BY 4.0, dəyişdirilib.
+Yol konusu (TrafficCone): © 2024 hinndia, CC BY 4.0, dəyişdirilib.
+Fənər (Lantern): Microsoft, sbtron, Frank Galligan — CC0 / CC BY 4.0, Khronos glTF Sample Assets.
+Quyu, araba, çəllək, üzgəc (buoy), top, Dəniz qalası (pirateFort), köpəkbalığı: Babylon.js Assets, CC BY 4.0, dəyişdirilib.
+Barramundi balığı: Microsoft, CC0. Telefon köşkü, liman körpüsü (Dock01): Polygonal Mind, CC0.
+Radioteleskop və radar günbəzi: NASA 3D Resources (sərbəst istifadə).
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Evin içindəki modellərin müəllifləri: /static/home/CREDITS.md
