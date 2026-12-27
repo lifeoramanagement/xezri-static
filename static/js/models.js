@@ -2,7 +2,7 @@
 import './cars.js';
 import { Geo, FX, T } from './geo.js';
 import { BINA, OLD29, pick28, ERA36 } from './bina29.js';
-import { ERA } from './eraflag.js';
+import { ERA, LEAN } from './eraflag.js';
 
 const C = {
   stone: 0xe3d3b4, cream: 0xf2e8d5, white: 0xf4f2ec, pave: 0xc9c1b2, pave2: 0xb5ad9f, asphalt: 0x565b60, lawn: 0x86ad58, dark: 0x3a4147, terra: 0xb9583a,
@@ -1408,7 +1408,10 @@ let THEME = null;
 /** Xəritənin rəng əvəzləmələri: modellər xəritə dəyişəndə yenidən qurulur */
 export function setTheme(t) { THEME = t; }
 /** Boş vaxtlarda açıq tikililərin modellərini əvvəlcədən hazırlayır: ilk tikiləndə ekran donmasın */
+/** Keşi boşaldır (telefonda: menyu şəkillərindən sonra və xəritə dəyişəndə). Səhnədəki binaların öz nüsxəsi var. */
+export const forget = () => cache.clear();
 export function prewarm(types, maxLevel = 3) {
+  if (LEAN) return;   // V37: bütün variantları yığmaq telefonun yaddaşını doldururdu, model yalnız lazım olanda qurulur
   const q = []; for (const t of types) if (M[t]) for (let l = 1; l <= maxLevel; l++) { for (let v = 0; v < (VARIANTS[t] || 1); v++) q.push([t, l, v]); (BINA[t] || []).forEach((_, i) => q.push([t, l, 100 + i])); }
   const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 60)), th = THEME;
   const run = (d) => { while (q.length && d.timeRemaining() > 4 && THEME === th) { const [t, l, v] = q.shift(); model(t, l, v); } if (q.length && THEME === th) idle(run); };

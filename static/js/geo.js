@@ -1,4 +1,5 @@
 // Prosedur həndəsə qurucusu və bütün oyunda paylaşılan PBR material: foto teksturalar, dərinlikli pəncərələr, hava və mövsüm.
+import { LEAN } from './eraflag.js';
 import * as THREE from 'three';
 
 export const T = 10;                       // bir kafel = 10 m
@@ -253,7 +254,7 @@ export class Geo {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('aFx', new THREE.Float32BufferAttribute(this.f, 3));
-    g.setAttribute('aSpin', new THREE.Float32BufferAttribute(this.s, 4));
+    g.setAttribute('aSpin', this.s.some((v) => v) ? new THREE.Float32BufferAttribute(this.s, 4) : new THREE.BufferAttribute(new Int8Array(this.s.length), 4));   // fırlanan hissə yoxdursa, 4 dəfə yüngül
     g.computeBoundingSphere();
     return g;
   }
@@ -420,8 +421,11 @@ export function makeDepth() {
 }
 
 /** Nümunə atributları olan InstancedMesh */
+const dropArray = function () { this.array = null; };
+/** V37: telefonda həndəsə GPU-ya yüklənən kimi yaddaşdakı nüsxəsi buraxılır */
+export const release = (g) => { if (LEAN) { if (!g.boundingSphere) g.computeBoundingSphere(); for (const k of ['position', 'normal', 'color', 'aFx', 'aSpin']) g.attributes[k]?.onUpload(dropArray); } return g; };
 export function instanced(geo, mat, count, depth) {
-  const g = geo.clone();
+  const g = release(geo.clone());
   g.setAttribute('iTint', new THREE.InstancedBufferAttribute(new Float32Array(count * 3).fill(1), 3));
   g.setAttribute('iData', new THREE.InstancedBufferAttribute(new Float32Array(count * 3).fill(1), 3));
   const m = new THREE.InstancedMesh(g, mat, count);

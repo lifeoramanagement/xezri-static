@@ -6,10 +6,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { Geo, FX, SF, T, U, makeMaterial, makeDepth, instanced, loadSurfaces } from './geo.js';
+import { Geo, FX, SF, T, U, makeMaterial, makeDepth, instanced, release, loadSurfaces } from './geo.js';
 import { loadPeople } from './crowd.js';
 import { Forest, loadTrees } from './forest.js';
-import { old29, fronts, model, variantOf, STYLE, setTheme, prewarm } from './models.js';
+import { old29, fronts, model, variantOf, STYLE, setTheme, prewarm, forget } from './models.js';
 import { ERA36 } from './bina29.js';
 /** V36: binanın tikildiyi dövrün üslubu (köhnə binalar öz dövründə qalır) */
 function eraVariant(b) { const e = b.e, t = b.type, h = (b.id * 5 + (b.id >> 2)) >>> 0;
@@ -21,7 +21,7 @@ function eraVariant(b) { const e = b.e, t = b.type, h = (b.id * 5 + (b.id >> 2))
   return null; }
 import { themeOf, pick } from './themes.js';
 import { buildRoads } from './roads.js';
-import { ERA } from './eraflag.js';
+import { ERA, LEAN } from './eraflag.js';
 import { loadProps, Props } from './props.js';
 import { loadAutos } from './autos.js';
 import { Sky } from './sky.js';
@@ -97,6 +97,7 @@ export class World {
   constructor(canvas, quality) {
     this.canvas = canvas; this.scene = new THREE.Scene(); this.quality = QUALITY[quality] ? quality : 'medium';
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    if (LEAN) canvas.addEventListener('webglcontextrestored', () => location.reload());   // yaddaş nüsxəsi yoxdur: təmiz açılış
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 0.88;
     this.camera = new THREE.PerspectiveCamera(36, 1, 2, 6000); this.cam = { target: new THREE.Vector3(120, 0, 300), yaw: 0.7, pitch: 0.72, dist: 230, position: this.camera.position }; this.goal = { x: 120, z: 300, yaw: 0.7, pitch: 0.72, dist: 230 };
     this.mat = makeMaterial(); this.depth = makeDepth(); this.sky = new Sky(this.scene, this.renderer);
@@ -185,7 +186,7 @@ export class World {
 
   // ------------------------------------------------------------------ yüklənmə
   load(state, catalog) {
-    const th = themeOf(state.map); if (this.th !== th) { this.th = th; th.id = state.map; setTheme(th); for (const [, g] of this.groups) { this.scene.remove(g); g.geometry.dispose(); g.dispose(); } this.groups.clear(); for (const k of ['planeM', 'shipM']) if (this[k]) { this.scene.remove(this[k]); this[k] = null; } this.sky.theme = th; if (this.terr) { this.scene.remove(this.water); this.water.geometry.dispose(); this.water = null; } }
+    const th = themeOf(state.map); if (this.th !== th) { this.th = th; th.id = state.map; setTheme(th); if (LEAN) forget(); for (const [, g] of this.groups) { this.scene.remove(g); g.geometry.dispose(); g.dispose(); } this.groups.clear(); for (const k of ['planeM', 'shipM']) if (this[k]) { this.scene.remove(this[k]); this[k] = null; } this.sky.theme = th; if (this.terr) { this.scene.remove(this.water); this.water.geometry.dispose(); this.water = null; } }
     this.portraitTarget=null; this.state = state; this.catalog = catalog; this.life.reset(); this.birth.clear(); this.treeKey = null; this.roadKey = null; this.known = null;
     this._terrain(state.water); this._outerTrees(); this.setLayout(state.layout); this.setStatus(state.status, true); this.life.setData(state.agents, state.status.traffic); this.sky.set(state.status.weather, state.status.season, true); this._highway();
     if (!this.noMarkers) prewarm(state.status.unlocked || [], 2);
@@ -195,7 +196,7 @@ export class World {
 
   setLayout(l) {
     this.oldT = oldTiles(l); const roads = new Map(l.roads), rk = l.roads.map((r) => r.join()).join(';') + '|' + [...this.oldT].join() + '|' + (ERA.on ? ERA.i : ''); this.setTrees(l.trees);
-    if (rk !== this.roadKey) { this.roadKey = rk; this.roads = roads; const { geo, lamps, plants, props } = buildRoads(roads, this.state.water, this.oldT); wall29(this, roads); this.forest.set('road', plants); this.props.set(props); if (this.roadMesh) { this.roadMesh.geometry.dispose(); this.roadMesh.geometry = geo; } else { this.roadMesh = new THREE.Mesh(geo, this.mat); this.roadMesh.castShadow = this.roadMesh.receiveShadow = true; this.roadMesh.frustumCulled = false; this.scene.add(this.roadMesh); } this._lampPools(lamps); this.life.setNetwork(roads, this.state.water); }
+    if (rk !== this.roadKey) { this.roadKey = rk; this.roads = roads; const { geo, lamps, plants, props } = buildRoads(roads, this.state.water, this.oldT); release(geo); wall29(this, roads); this.forest.set('road', plants); this.props.set(props); if (this.roadMesh) { this.roadMesh.geometry.dispose(); this.roadMesh.geometry = geo; } else { this.roadMesh = new THREE.Mesh(geo, this.mat); this.roadMesh.castShadow = this.roadMesh.receiveShadow = true; this.roadMesh.frustumCulled = false; this.scene.add(this.roadMesh); } this._lampPools(lamps); this.life.setNetwork(roads, this.state.water); }
     this.districts = l.districts; this.dmap = new Map(l.dmap); if (this.list.length) this._buildings();
   }
 
@@ -370,7 +371,8 @@ export class World {
   // ------------------------------------------------------------------ tikinti menyusu üçün real model şəkilləri
   thumbs(types) {
     const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(232, 168); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(26, 232 / 168, 1, 2000), l = new THREE.DirectionalLight(0xfff0d8, 3.4); l.position.set(4, 6, 5); s.add(l, new THREE.HemisphereLight(0xd8ecff, 0xa79c7c, 2.1)); const out = {}, sv = [U.uNight.value, U.uSnow.value, U.uCloud.value, U.uWet.value, U.uMono.value]; [U.uNight, U.uSnow, U.uCloud, U.uWet, U.uMono].forEach((u) => { u.value = 0; }); const g0 = U.uGrass.value.clone(), l0 = U.uLeaf.value.clone(), l1 = U.uLeaf2.value.clone(); U.uGrass.value.set(1, 1, 1); U.uLeaf.value.set(0x6ba445); U.uLeaf2.value.set(0x7bb04f); const mat = makeMaterial({}, { key: 'thumb' });
-    for (const t of types) { const md = t === 'tree' ? { geo: new Geo().box(0, -0.2, 0, 5, 0.2, 5, 0x5d8a4a, FX.GRASS).build(), plants: [[0, 0, 0, 1, 'leaf']], h: 6 } : t === 'road' || t === 'avenue' ? { geo: buildRoads(new Map([-1, 0, 1].map((i) => [32 * N + 32 + i, t])), '0'.repeat(N * N)).geo.translate(-325, 0, -325), h: 5 } : model(t, 1, 0), m = instanced(md.geo, mat, 1); m.geometry.attributes.iTint.setXYZ(0, 0.9, 0.79, 0.62); m.setMatrixAt(0, new THREE.Matrix4()); s.add(m); const gr = Forest.group(md.plants || []); s.add(gr); const box = t === 'tree' ? new THREE.Box3().setFromObject(gr) : new THREE.Box3().setFromBufferAttribute(md.geo.attributes.position), sz = box.getSize(new THREE.Vector3()), k = box.getCenter(new THREE.Vector3()), R = Math.max(sz.x, sz.z) * 0.62 + sz.y * 0.42; c.position.set(k.x + R * 1.7, k.y + R * 1.5, k.z + R * 2.5); c.lookAt(k.x, k.y - sz.y * 0.02, k.z); r.render(s, c); out[t] = r.domElement.toDataURL('image/webp', 0.9); s.remove(m, gr); m.geometry.dispose(); m.dispose(); }
+    for (const t of types) { const md = t === 'tree' ? { geo: new Geo().box(0, -0.2, 0, 5, 0.2, 5, 0x5d8a4a, FX.GRASS).build(), plants: [[0, 0, 0, 1, 'leaf']], h: 6 } : t === 'road' || t === 'avenue' ? { geo: buildRoads(new Map([-1, 0, 1].map((i) => [32 * N + 32 + i, t])), '0'.repeat(N * N)).geo.translate(-325, 0, -325), h: 5 } : model(t, 1, 0), m = instanced(md.geo, mat, 1); m.geometry.attributes.iTint.setXYZ(0, 0.9, 0.79, 0.62); m.setMatrixAt(0, new THREE.Matrix4()); s.add(m); const gr = Forest.group(md.plants || []); s.add(gr); const box = t === 'tree' ? new THREE.Box3().setFromObject(gr) : new THREE.Box3().setFromBufferAttribute(md.geo.attributes.position), sz = box.getSize(new THREE.Vector3()), k = box.getCenter(new THREE.Vector3()), R = Math.max(sz.x, sz.z) * 0.62 + sz.y * 0.42; c.position.set(k.x + R * 1.7, k.y + R * 1.5, k.z + R * 2.5); c.lookAt(k.x, k.y - sz.y * 0.02, k.z); r.render(s, c); out[t] = r.domElement.toDataURL('image/webp', 0.9); s.remove(m, gr); m.geometry.dispose(); m.dispose(); if (LEAN && types.indexOf(t) % 8 === 7) forget(); }
+    if (LEAN) forget();
     [U.uNight, U.uSnow, U.uCloud, U.uWet, U.uMono].forEach((u, i) => { u.value = sv[i]; }); U.uGrass.value.copy(g0); U.uLeaf.value.copy(l0); U.uLeaf2.value.copy(l1); mat.dispose(); r.dispose(); r.forceContextLoss(); return out;
   }
 }
