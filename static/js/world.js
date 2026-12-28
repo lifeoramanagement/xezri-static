@@ -366,7 +366,9 @@ export class World {
     this.forest.update(this.cam); this._near(); this.render();
   }
   _near() { const n = clamp(this.cam.dist * 0.04, 0.6, 12); if (Math.abs(n - this.camera.near) > n * 0.1) { this.camera.near = n; this.camera.updateProjectionMatrix(); } }
-  render() { if (this.focus28) this.focus28.enabled = !!this.dof; if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); }
+  /** V38: boş instans qrupları çəkilişə getmir, kölgə xəritəsi hər ikinci kadrda yenilənir */
+  _cull() { this.scene.traverse((o) => { if (o.isInstancedMesh) { if (o.count === 0) { if (o.layers.mask) { o.userData.lm = o.layers.mask; o.layers.mask = 0; } } else if (!o.layers.mask) o.layers.mask = o.userData.lm || 1; } }); const sm = this.renderer.shadowMap; sm.autoUpdate = false; if ((this.fno = (this.fno || 0) + 1) % 2) sm.needsUpdate = true; }
+  render() { this._cull(); if (this.focus28) this.focus28.enabled = !!this.dof; if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); }
 
   // ------------------------------------------------------------------ tikinti menyusu üçün real model şəkilləri
   thumbs(types) {
